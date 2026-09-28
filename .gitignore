@@ -8,6 +8,8 @@ cg-task-result-*.md
 .scan-results/
 .pi/goals/
 .pi-subagents/
+# Internal agent scratch/evidence (per AGENTS.md memory boundary: stays out of commits)
+agent/
 # CWS upload-prep artifacts (unpacked bootstrap ZIP; the ZIP itself)
 .store-bootstrap/
 chrome-tab-remote-*-bootstrap.zip
