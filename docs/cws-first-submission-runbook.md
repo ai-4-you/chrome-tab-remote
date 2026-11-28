@@ -106,7 +106,7 @@ Dimensions and required/optional status below follow Google's [image requirement
 
 | Asset | Spec | Status |
 |---|---|---|
-| Store icon | 128×128 PNG, 96×96 artwork + 16px transparent padding | `icon128.png` exists — **verify the padding** |
+| Store icon | 128×128 PNG, 96×96 artwork + 16px transparent padding | `icon128.png` contains centered 96×96 artwork |
 | Screenshots | 1280×800 preferred, 1–5, full bleed, square corners | **Missing** |
 | Small promo tile | 440×280 | **Required — missing** |
 | Marquee | 1400×560 | Optional; required only to be eligible for featuring |
@@ -132,7 +132,7 @@ GitHub Pages off this repo is sufficient and free.
 
 Called out separately because it silently breaks the reviewer's install.
 
-The native host manifest's `allowed_origins` must list the **published** extension ID. Today `packages/extension/manifest.json:5` pins a development key, and `install-native-host.mjs` registers whatever ID that produces. If the installer a reviewer downloads registers the development ID, the store-installed extension cannot connect — which presents as broken functionality.
+The native host manifest's `allowed_origins` must list the **published** extension ID. The installer supports `--store` for that ID and accepts additional explicit IDs, including the development ID. Registering only the development ID prevents the store-installed extension from connecting.
 
 Google's [`manifest.key` guidance](https://developer.chrome.com/docs/extensions/reference/manifest/key) documents draft upload → **Package → View public key** → add the public key to the manifest → compare local and dashboard IDs. Because adding the key changes the packaged manifest, use a strictly higher final version, rebuild/rehearse it, regenerate the host installer, then explicitly upload that exact final ZIP with **Upload New Package** before submission ([update guidance](https://developer.chrome.com/docs/webstore/update/)).
 

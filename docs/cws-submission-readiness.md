@@ -115,7 +115,7 @@ The broad optional host pattern draws the most scrutiny. The mitigating argument
 
 ### B5 — Store listing assets missing
 
-Google's [image requirements](https://developer.chrome.com/docs/webstore/images) require at least one screenshot at 1280×800 or 640×400 and a 440×280 small promotional image. `icon128.png` has the correct outer dimensions but its artwork padding still needs verification. The existing 1322×1630 README screenshot is not an accepted Store screenshot size; the promo image is missing.
+Google's [image requirements](https://developer.chrome.com/docs/webstore/images) require at least one screenshot at 1280×800 or 640×400 and a 440×280 small promotional image. `icon128.png` contains 96×96 artwork centered in a transparent 128×128 canvas. The existing 1322×1630 README screenshot is not an accepted Store screenshot size; the promo image is missing.
 
 ### B6 — Manifest `key` is pinned to a development ID
 
@@ -133,7 +133,7 @@ After Verified Uploads opt-in, future updates become signed `.crx` uploads. Impl
 
 ## Should-fix
 
-- **Icon set**: only `icon128.png` exists. Add 16/32/48 for the toolbar and the extensions management page.
+- **Icon set**: Concept B provides 16, 32, 48, and 128 px icons for the toolbar, management page, and Store.
 - **`homepage_url`** and a support contact in the listing.
 - **Single-purpose statement**: one sentence, must match what the permissions do.
 - **Remote code**: none — everything is bundled by esbuild with `sourcemap: false`. Declare this accurately; Google's [Privacy practices guidance](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy) says remote code receives extra scrutiny.
