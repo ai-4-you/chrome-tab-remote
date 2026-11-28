@@ -15,6 +15,9 @@ const publicKey = process.env.CTR_STORE_PUBLIC_KEY;
 const allowedFiles = [
   'background.js',
   'content.js',
+  'icon16.png',
+  'icon32.png',
+  'icon48.png',
   'icon128.png',
   'manifest.json',
   'sidepanel.css',

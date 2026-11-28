@@ -11,7 +11,7 @@ import {
   STORE_ORIGIN,
 } from './store-package-lib.mjs';
 
-const ALLOWLIST = ['background.js', 'content.js', 'icon128.png', 'manifest.json', 'sidepanel.css', 'sidepanel.html', 'sidepanel.js'];
+const ALLOWLIST = ['background.js', 'content.js', 'icon128.png', 'icon16.png', 'icon32.png', 'icon48.png', 'manifest.json', 'sidepanel.css', 'sidepanel.html', 'sidepanel.js'];
 function argument(name) {
   const i = process.argv.indexOf(name);
   return i >= 0 ? process.argv[i + 1] : undefined;

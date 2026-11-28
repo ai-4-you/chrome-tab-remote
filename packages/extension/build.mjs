@@ -48,7 +48,7 @@ manifest.version = packageVersion;
 writeFileSync(join(dist, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
 
 const statics = [
-  ['icon128.png', 'icon128.png'],
+  ...[16, 32, 48, 128].map((size) => [`icon${size}.png`, `icon${size}.png`]),
   ['src/sidepanel/sidepanel.html', 'sidepanel.html'],
   ['src/sidepanel/sidepanel.css', 'sidepanel.css'],
 ];
