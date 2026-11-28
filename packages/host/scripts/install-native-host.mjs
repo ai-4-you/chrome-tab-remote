@@ -3,7 +3,7 @@
 // chrome-tab-remote on macOS — per browser.
 //
 // Usage:
-//   node scripts/install-native-host.mjs <EXTENSION_ID> [--browser chrome|brave]
+//   node scripts/install-native-host.mjs [--store] [<EXTENSION_ID> ...] [--browser chrome|brave]
 //   node scripts/install-native-host.mjs --uninstall [--browser chrome|brave]
 //
 // Each browser gets its OWN host instance (native messaging spawns one process
@@ -31,6 +31,7 @@ import { fileURLToPath } from 'node:url';
 import { resolveNativeHostNodePath } from './native-node-path.mjs';
 
 const HOST_NAME = 'com.cgint.chrome_tab_remote';
+const STORE_EXTENSION_ID = 'pkmcmaegiobodpogiankgdnghfejhpoh';
 
 /** Per-browser wiring: manifest location, MCP port, and data/audit directory. */
 const BROWSERS = {
@@ -56,7 +57,8 @@ if (!(browser in BROWSERS)) {
 const cfg = BROWSERS[browser];
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const distEntry = path.resolve(here, '../dist/index.js');
+// Test-only override so installer tests can run without a prebuilt dist/index.js.
+const distEntry = process.env.CTR_HOST_DIST_ENTRY || path.resolve(here, '../dist/index.js');
 const nodeExecutable = resolveNativeHostNodePath(process.execPath, existsSync);
 // One shared dispatcher, always in the Chrome-default data dir.
 const launcherPath = path.join(homedir(), BROWSERS.chrome.dataDirName, 'chrome-tab-remote-host.sh');
@@ -84,12 +86,14 @@ function uninstall() {
   console.log(removed > 0 ? 'uninstall complete.' : 'nothing to uninstall.');
 }
 
-function install(extensionId) {
-  if (!/^[a-p]{32}$/.test(extensionId)) {
-    console.error(
-      `error: '${extensionId}' does not look like a Chrome extension id (32 chars, a-p).`,
-    );
-    process.exit(1);
+function install(extensionIds) {
+  for (const extensionId of extensionIds) {
+    if (!/^[a-p]{32}$/.test(extensionId)) {
+      console.error(
+        `error: '${extensionId}' does not look like a Chrome extension id (32 chars, a-p).`,
+      );
+      process.exit(1);
+    }
   }
   if (!existsSync(distEntry)) {
     console.error(
@@ -129,25 +133,31 @@ function install(extensionId) {
     description: `chrome-tab-remote native messaging host for ${browser} (MCP bridge: observe + user-approved actions)`,
     path: launcherPath,
     type: 'stdio',
-    allowed_origins: [`chrome-extension://${extensionId}/`],
+    allowed_origins: extensionIds.map((id) => `chrome-extension://${id}/`),
   };
   mkdirSync(manifestDir, { recursive: true });
   writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
   console.log(`wrote manifest   ${manifestPath}`);
-  console.log(`  allowed origin: chrome-extension://${extensionId}/`);
+  for (const id of extensionIds) console.log(`  allowed origin: chrome-extension://${id}/`);
   console.log(
     `install complete. Reload the extension in ${browser}; MCP endpoint: http://127.0.0.1:${cfg.port}/mcp`,
   );
 }
 
 const positional = args.filter((a, i) => !a.startsWith('-') && args[i - 1] !== '--browser');
+const ids = [...new Set([...(args.includes('--store') ? [STORE_EXTENSION_ID] : []), ...positional])];
+const unknown = args.filter((a) => a.startsWith('-') && !['--browser', '--store', '--uninstall'].includes(a));
+if (unknown.length) {
+  console.error(`error: unknown option ${unknown.join(', ')}`);
+  process.exit(1);
+}
 if (args.includes('--uninstall')) {
   uninstall();
-} else if (positional[0]) {
-  install(positional[0]);
+} else if (ids.length) {
+  install(ids);
 } else {
   console.error(
-    'usage: node scripts/install-native-host.mjs <EXTENSION_ID> [--browser chrome|brave]\n' +
+    'usage: node scripts/install-native-host.mjs [--store] [<EXTENSION_ID> ...] [--browser chrome|brave]\n' +
       '       node scripts/install-native-host.mjs --uninstall [--browser chrome|brave]',
   );
   process.exit(1);

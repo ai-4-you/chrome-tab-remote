@@ -44,17 +44,18 @@ npm install
 npm run build
 ```
 
-1. Open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, select `packages/extension/dist`. Copy the extension ID from the card.
+1. Install from the Chrome Web Store, or open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and select `packages/extension/dist`. Copy the unpacked extension ID from the card.
 2. Register the local helper so Chrome may launch it:
    ```bash
-   node packages/host/scripts/install-native-host.mjs <extension-id>
+   node packages/host/scripts/install-native-host.mjs --store
    ```
+   `--store` registers `pkmcmaegiobodpogiankgdnghfejhpoh`. For an unpacked installation, pass its ID as well: `--store <extension-id>`; omit `--store` to register only the unpacked ID.
 3. Reload the extension once (↻ on the card).
 
 **Multiple browsers?** Each browser runs its own helper on its own port. The installer writes one browser-*detecting* launcher (it identifies the spawning browser at runtime — necessary because Brave resolves hosts through Chrome's registration); register each browser's manifest once:
 
 ```bash
-node packages/host/scripts/install-native-host.mjs <extension-id> --browser brave
+node packages/host/scripts/install-native-host.mjs --store --browser brave
 ```
 
 | Browser | MCP endpoint | Audit dir |

@@ -81,7 +81,7 @@ main().catch((error: unknown) => {
     log(
       'fatal: MCP port already in use — most likely another browser is running its own ' +
         'chrome-tab-remote host. Register each browser with its own port: ' +
-        'node scripts/install-native-host.mjs <id> --browser chrome|brave (or set CTR_MCP_PORT).',
+        'node scripts/install-native-host.mjs [--store] [<id> ...] --browser chrome|brave (or set CTR_MCP_PORT).',
     );
   } else {
     log(`fatal: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}`);
