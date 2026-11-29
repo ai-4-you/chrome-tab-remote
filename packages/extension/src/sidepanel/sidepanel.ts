@@ -3,7 +3,7 @@
 // 'ctrStateChanged' pushes and keeps a 1s tick for the expiry countdown.
 import type { AuditEntry, Grant } from '@ctr/shared';
 import { originOf } from '@ctr/shared';
-import { buildAgentSetupSnippet } from './agent-snippet';
+import { buildAgentSetupSnippet, canonicalizeLocalMcpUrl } from './agent-snippet';
 
 interface PendingApproval {
   opId: string;
@@ -127,12 +127,12 @@ function renderNativeStatus(): void {
   els.nativeStatus.textContent = connected ? 'connected' : 'disconnected';
   els.nativeStatus.className = `badge ${connected ? 'badge-ok' : 'badge-off'}`;
   // Where agents connect — ports differ per browser, so show it right here.
-  const snippet = connected ? buildAgentSetupSnippet(state.mcpUrl) : null;
-  els.mcpRow.classList.toggle('hidden', !snippet);
-  els.mcpUrl.textContent = snippet ? `MCP: ${new URL(state.mcpUrl!).href}` : '';
+  const url = connected ? canonicalizeLocalMcpUrl(state.mcpUrl) : null;
+  els.mcpRow.classList.toggle('hidden', !url);
+  els.mcpUrl.textContent = url ? `MCP: ${url}` : '';
 }
 
-const copyTitle = 'Copy MCP setup text for your agent — sharing a tab stays here in the panel';
+const copyTitle = els.copyAgentBtn.title;
 let copyTimer: ReturnType<typeof setTimeout> | undefined;
 let copyAttempt = 0;
 els.copyAgentBtn.addEventListener('click', () => {

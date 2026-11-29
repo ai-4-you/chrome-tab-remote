@@ -39,8 +39,8 @@ export type ToolError = z.infer<typeof ToolErrorSchema>;
  */
 export const ERROR_RECOVERY: Record<ErrorCode, string> = {
   no_grant:
-    'There is no active grant. Ask the user to open the Chrome Tab Remote side panel ' +
-    "on the tab they want to share and click 'Grant observe access', then retry.",
+    'Call request_grant and wait for the user to approve a tab, or ask the user to grant ' +
+    'a tab in the Chrome Tab Remote side panel, then retry.',
   grant_expired:
     'The grant reached its 30-minute lifetime. Ask the user to grant the tab again ' +
     'in the side panel, then retry.',

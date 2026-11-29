@@ -46,8 +46,8 @@ export function renderSnapshot(result: SnapshotResult): string {
 export function renderGrants(grants: Grant[], now: number): string {
   if (grants.length === 0) {
     return (
-      'No grants. Ask the user to open the Chrome Tab Remote side panel on the tab ' +
-      "they want to share and click 'Grant observe access'."
+      'No grants. Call request_grant and wait for the user to approve a tab, or ask the ' +
+      "user to open the Chrome Tab Remote side panel and click 'Grant observe access'."
     );
   }
   return grants

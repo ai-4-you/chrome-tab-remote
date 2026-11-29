@@ -59,6 +59,7 @@ describe('createToolHandlers', () => {
   it('list_grants renders the empty list as the recovery instruction', async () => {
     const handlers = createToolHandlers(stubBridge({ callTool: vi.fn(async () => ({ grants: [] })) }));
     const result = await handlers.listGrants();
+    expect(textOf(result)).toContain('request_grant');
     expect(textOf(result)).toContain("click 'Grant observe access'");
   });
 

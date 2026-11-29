@@ -139,6 +139,7 @@ describe('renderGrants', () => {
   it('turns the empty list into a grant instruction, not "[]"', () => {
     const text = renderGrants([], NOW);
     expect(text).toContain('No grants.');
+    expect(text).toContain('request_grant');
     expect(text).toContain("click 'Grant observe access'");
   });
 });
@@ -293,6 +294,10 @@ describe('renderFindResult', () => {
 });
 
 describe('ERROR_RECOVERY', () => {
+  it('directs agents without a grant to request one or ask the user', () => {
+    expect(ERROR_RECOVERY.no_grant).toContain('request_grant');
+    expect(ERROR_RECOVERY.no_grant).toContain('side panel');
+  });
   it('has a non-empty, actionable instruction for every error code', () => {
     for (const code of ERROR_CODES) {
       expect(ERROR_RECOVERY[code], code).toBeTruthy();
