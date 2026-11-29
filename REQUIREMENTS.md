@@ -45,6 +45,7 @@
 - **X-4** `grantId` is optional on every tool — it defaults to the single grant; audit records the resolved id.
 - **X-5** Expiry wins over stored status: an expired grant is reported "expired + re-grant instruction", never "active" and never "re-confirm".
 - **X-6** Tool descriptions teach the workflow (snapshot first, ref lifetime, redaction, `…` truncation semantics) — an agent needs no external docs.
+- **X-7** The connected side panel offers Copy for agent: a validated local MCP endpoint and tab-sharing guidance, without page or grant data or additional permissions. Invalid or disconnected endpoints hide the endpoint row.
 
 ## 5. Audit & fail-closed behavior — implemented
 

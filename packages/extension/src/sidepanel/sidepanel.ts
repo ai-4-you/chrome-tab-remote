@@ -3,6 +3,7 @@
 // 'ctrStateChanged' pushes and keeps a 1s tick for the expiry countdown.
 import type { AuditEntry, Grant } from '@ctr/shared';
 import { originOf } from '@ctr/shared';
+import { buildAgentSetupSnippet } from './agent-snippet';
 
 interface PendingApproval {
   opId: string;
@@ -37,6 +38,8 @@ function $(id: string): HTMLElement {
 const els = {
   nativeStatus: $('native-status'),
   mcpUrl: $('mcp-url'),
+  mcpRow: $('mcp-row'),
+  copyAgentBtn: $('copy-agent-btn') as HTMLButtonElement,
   tabTitle: $('current-tab-title'),
   tabOrigin: $('current-tab-origin'),
   tabShareStatus: $('tab-share-status'),
@@ -124,8 +127,35 @@ function renderNativeStatus(): void {
   els.nativeStatus.textContent = connected ? 'connected' : 'disconnected';
   els.nativeStatus.className = `badge ${connected ? 'badge-ok' : 'badge-off'}`;
   // Where agents connect — ports differ per browser, so show it right here.
-  els.mcpUrl.textContent = state.mcpUrl ? `MCP: ${state.mcpUrl}` : '';
+  const snippet = connected ? buildAgentSetupSnippet(state.mcpUrl) : null;
+  els.mcpRow.classList.toggle('hidden', !snippet);
+  els.mcpUrl.textContent = snippet ? `MCP: ${new URL(state.mcpUrl!).href}` : '';
 }
+
+const copyTitle = 'Copy MCP setup text for your agent — sharing a tab stays here in the panel';
+let copyTimer: ReturnType<typeof setTimeout> | undefined;
+let copyAttempt = 0;
+els.copyAgentBtn.addEventListener('click', () => {
+  const snippet = state.nativeStatus === 'connected' ? buildAgentSetupSnippet(state.mcpUrl) : null;
+  if (!snippet) return;
+  const attempt = ++copyAttempt;
+  clearTimeout(copyTimer);
+  const feedback = (success: boolean): void => {
+    if (attempt !== copyAttempt) return;
+    els.copyAgentBtn.textContent = success ? 'Copied ✓' : 'Copy failed';
+    els.copyAgentBtn.title = success ? copyTitle : 'Copy failed — select the URL directly';
+    copyTimer = setTimeout(() => {
+      els.copyAgentBtn.textContent = 'Copy for agent';
+      els.copyAgentBtn.title = copyTitle;
+    }, success ? 1500 : 2500);
+  };
+  try {
+    if (!navigator.clipboard?.writeText) { feedback(false); return; }
+    void navigator.clipboard.writeText(snippet).then(() => feedback(true), () => feedback(false));
+  } catch {
+    feedback(false);
+  }
+});
 
 function renderCurrentTab(): void {
   els.tabTitle.textContent = currentTab?.title ?? '—';

@@ -282,9 +282,21 @@ h2 {
   border: 1px solid var(--danger);
 }
 
+.mcp-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 2px 0 8px;
+}
+
+.mcp-row.hidden { display: none; }
+
 .mcp-url {
   font-size: 11px;
   color: var(--muted);
-  margin: 2px 0 8px;
   user-select: all;
+  overflow-wrap: anywhere;
 }
+
+.copy-agent-btn { padding: 3px 6px; font-size: 11px; white-space: nowrap; }
