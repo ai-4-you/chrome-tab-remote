@@ -125,9 +125,9 @@ Resolution: upload the ZIP as an unpublished draft → **Package → View public
 
 ### B7 — Deterministic package and key-aligned update candidate
 
-`packages/extension/package.json` is the authoritative extension version source (currently `0.1.1`); the build injects it into the packaged manifest. `npm run package:store` builds only from an explicit `dist/` allowlist, normalizes archive inputs, and runs `npm run verify:store-package`, which writes a JSON release report.
+`packages/extension/package.json` is the authoritative extension version source (currently `0.1.2`); the build injects it into the packaged manifest. `npm run package:store` verifies the candidate version is strictly greater than the live published Chrome Web Store version (`--skip-live-version-check` for explicit offline bypass), builds only from an explicit `dist/` allowlist, normalizes archive inputs, and runs `npm run verify:store-package`, which writes a JSON release report.
 
-Both commands fail closed until supplied with the Dashboard base64 DER public key and a production native-host manifest. The verifier derives the ID, requires exactly `pkmcmaegiobodpogiankgdnghfejhpoh`, and requires `chrome-extension://pkmcmaegiobodpogiankgdnghfejhpoh/` in `allowed_origins`. The checked-in development key derives to `nkgapnnfibaccdmmelpnekmdebkcbebk`, so no final candidate can be built now. After pinning the Store public key, the path is public key → v0.1.1 final ZIP → exact-artifact rehearsal → **Upload New Package** → verify dashboard final version → submit deferred.
+By default both commands fail closed until supplied with the Dashboard base64 DER public key (`--strip-key` allows building a keyless update ZIP for an existing Store item, recording `storeIdentityVerified: false` in the report). With a public key, the verifier derives the ID, requires exactly `pkmcmaegiobodpogiankgdnghfejhpoh`, and (when given a native-host manifest) requires `chrome-extension://pkmcmaegiobodpogiankgdnghfejhpoh/` in `allowed_origins`.
 
 After Verified Uploads opt-in, future updates become signed `.crx` uploads. Implementation candidate—not yet verified in this repository: sign with Chrome's pack-extension flags or a reviewed CRX3 library. The key path must come from protected release configuration, never the repo.
 

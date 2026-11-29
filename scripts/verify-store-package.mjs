@@ -9,6 +9,7 @@ import {
   remoteExecutableLoaderReason,
   STORE_EXTENSION_ID,
   STORE_ORIGIN,
+  compareChromeVersions,
 } from './store-package-lib.mjs';
 
 const ALLOWLIST = ['background.js', 'content.js', 'icon128.png', 'icon16.png', 'icon32.png', 'icon48.png', 'manifest.json', 'sidepanel.css', 'sidepanel.html', 'sidepanel.js'];
@@ -21,8 +22,9 @@ function fail(message) { throw new Error(`Store package verification failed: ${m
 try {
   const zip = argument('--zip');
   const publicKey = argument('--public-key');
+  const stripKey = process.argv.includes('--strip-key');
   const nativeHostManifest = argument('--native-host-manifest');
-  if (!zip || !publicKey) fail('usage: --zip PATH --public-key BASE64_DER [--native-host-manifest PATH]');
+  if (!zip || (stripKey ? Boolean(publicKey) : !publicKey)) fail('usage: --zip PATH (--public-key BASE64_DER | --strip-key) [--native-host-manifest PATH]');
   if (process.argv.includes('--native-host-manifest') && !nativeHostManifest) {
     fail('--native-host-manifest requires a PATH.');
   }
@@ -30,7 +32,7 @@ try {
   if (nativeHostManifest && !existsSync(nativeHostManifest)) {
     fail(`production native-host manifest does not exist: ${nativeHostManifest}`);
   }
-  const extensionId = assertStorePublicKey(publicKey);
+  const extensionId = stripKey ? null : assertStorePublicKey(publicKey);
   const files = execFileSync('unzip', ['-Z1', zip], { encoding: 'utf8' }).trim().split('\n').filter(Boolean).sort();
   if (JSON.stringify(files) !== JSON.stringify(ALLOWLIST)) fail(`ZIP contents differ from strict allowlist: ${files.join(', ') || '(empty)'}`);
   if (files.some((file) => file.endsWith('.map'))) fail('source maps are forbidden.');
@@ -40,10 +42,10 @@ try {
     if (reason) fail(`${reason} in ${file}.`);
   }
   const manifest = JSON.parse(execFileSync('unzip', ['-p', zip, 'manifest.json'], { encoding: 'utf8' }));
-  if (!/^\d+(\.\d+){1,3}$/.test(manifest.version)) fail(`invalid manifest version: ${manifest.version}`);
+  compareChromeVersions(manifest.version, manifest.version);
   const sourceVersion = JSON.parse(readFileSync(new URL('../packages/extension/package.json', import.meta.url), 'utf8')).version;
   if (manifest.version !== sourceVersion) fail(`manifest version ${manifest.version} differs from authoritative package version ${sourceVersion}.`);
-  if (manifest.key !== publicKey.replace(/\s+/g, '')) fail('manifest key does not equal the supplied public key.');
+  if (stripKey ? 'key' in manifest : manifest.key !== publicKey.replace(/\s+/g, '')) fail(stripKey ? 'manifest key must be absent.' : 'manifest key does not equal the supplied public key.');
   if (manifest.manifest_version !== 3) fail(`unexpected manifest version: ${manifest.manifest_version}`);
   if (manifest.name !== 'Chrome Tab Remote') fail(`unexpected manifest name: ${manifest.name}`);
   if (manifest.background?.service_worker !== 'background.js') fail('background service worker must be local background.js.');
@@ -70,12 +72,13 @@ try {
     version: manifest.version,
     sourceVersion,
     extensionId,
+    storeIdentityVerified: !stripKey,
     requiredExtensionId: STORE_EXTENSION_ID,
     nativeHostOrigin: STORE_ORIGIN,
     files,
     permissions: manifest.permissions,
     optionalHostPermissions: manifest.optional_host_permissions,
-    verificationCommand: `node scripts/verify-store-package.mjs --zip ${resolve(zip)} --public-key <base64-DER-public-key>`,
+    verificationCommand: `node scripts/verify-store-package.mjs --zip ${resolve(zip)} ${stripKey ? '--strip-key' : '--public-key <base64-DER-public-key>'}`,
     nativeHostManifestValidation: nativeHostManifest ? resolve(nativeHostManifest) : 'not requested',
   };
   const reportPath = `${zip}.report.json`;

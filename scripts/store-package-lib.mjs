@@ -3,6 +3,54 @@ import { createHash } from 'node:crypto';
 export const STORE_EXTENSION_ID = 'pkmcmaegiobodpogiankgdnghfejhpoh';
 export const STORE_ORIGIN = `chrome-extension://${STORE_EXTENSION_ID}/`;
 
+function versionParts(version) {
+  if (typeof version !== 'string' || !/^(0|[1-9]\d*)(\.(0|[1-9]\d*)){0,3}$/.test(version)) throw new Error(`Invalid Chrome extension version: ${version}`);
+  const parts = version.split('.').map(Number);
+  if (parts.some((part) => part > 65535)) throw new Error(`Invalid Chrome extension version: ${version}`);
+  return parts;
+}
+
+export function compareChromeVersions(a, b) {
+  const left = versionParts(a), right = versionParts(b);
+  for (let i = 0; i < 4; i++) {
+    const diff = (left[i] ?? 0) - (right[i] ?? 0);
+    if (diff) return Math.sign(diff);
+  }
+  return 0;
+}
+
+export function extractPublishedVersionFromUpdateResponse(location, extensionId) {
+  if (!/^[a-p]{32}$/.test(extensionId)) throw new Error('Invalid extension ID.');
+  const url = new URL(location);
+  if (url.protocol !== 'https:' || url.hostname !== 'clients2.googleusercontent.com') throw new Error('Unexpected update redirect host.');
+  const match = url.pathname.match(new RegExp(`/${extensionId}_([0-9]+(?:_[0-9]+){0,3})\\.crx$`, 'i'));
+  if (!match) throw new Error('Update redirect does not contain the requested extension version.');
+  const parts = match[1].split('_').map((part) => String(Number(part)));
+  while (parts.length > 1 && parts.at(-1) === '0') parts.pop();
+  const version = parts.join('.');
+  versionParts(version);
+  return version;
+}
+
+export async function fetchPublishedStoreVersion(extensionId, fetchImpl = fetch) {
+  if (!/^[a-p]{32}$/.test(extensionId)) throw new Error('Invalid extension ID.');
+  const url = new URL('https://clients2.google.com/service/update2/crx');
+  url.search = new URLSearchParams({ response: 'redirect', acceptformat: 'crx2,crx3', prodversion: '120.0', x: `id=${extensionId}&uc` });
+  try {
+    const response = await fetchImpl(url, { redirect: 'manual', signal: AbortSignal.timeout(10000) });
+    if (response.status !== 302) throw new Error(`unexpected HTTP status ${response.status}`);
+    return extractPublishedVersionFromUpdateResponse(response.headers.get('location'), extensionId);
+  } catch (error) {
+    throw new Error(`Cannot determine published Chrome Web Store version: ${error.message}. Check your connection and retry.`);
+  }
+}
+
+export function assertVersionNewerThanPublished(candidateVersion, publishedVersion) {
+  if (compareChromeVersions(candidateVersion, publishedVersion) <= 0) {
+    throw new Error(`Candidate version ${candidateVersion} is not strictly greater than published Chrome Web Store version ${publishedVersion}; bump packages/extension/package.json.`);
+  }
+}
+
 /** Chrome derives an extension ID from the first 16 bytes of SHA-256(DER key). */
 export function extensionIdFromPublicKey(publicKeyBase64) {
   if (typeof publicKeyBase64 !== 'string' || publicKeyBase64.trim() === '') {
